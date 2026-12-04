@@ -113,7 +113,7 @@ const app=document.getElementById('app');
 const clockEl=document.getElementById('clock');
 const stepEls=[...document.querySelectorAll('#steps i')];
 const ENTRY={card:'a',notice:'b'}[location.hash.slice(1)]||null;
-const S={step:0,entry:ENTRY,route:ENTRY,left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',raffle:'idle',rerr:''};
+const S={step:0,entry:ENTRY,route:ENTRY||'direct',left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',raffle:'idle',rerr:''};
 const wasDone=()=>{try{return localStorage.getItem(DONE_KEY)==='1'}catch(e){return false}};
 const markDone=()=>{try{localStorage.setItem(DONE_KEY,'1')}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -231,13 +231,7 @@ ${S.entry==='a'?`
 <h2>주인 없는 자리를 노리는 괴도</h2>
 <div class="letter"><p>인커라의 보석이 매일 도둑맞고 있습니다.</p><p>여섯 개의 단서 속에 진실이 숨어 있습니다.</p><p>탐정님의 도움이 필요합니다.</p><p class="sign">— 괴도</p></div>`}
 <p class="note">끝까지 풀면 커피 쿠폰 추첨에 응모할 수 있어요</p>
-${S.entry?'':`
-<p style="font-weight:700">어떻게 이 사건을 알게 되셨나요?</p>
-<div class="choose">
-<button class="btn ${S.route==='a'?'red':'ghost'}" data-route="a" aria-pressed="${S.route==='a'}">내 자리에 놓인 표적 카드를 봤어요</button>
-<button class="btn ${S.route==='b'?'red':'ghost'}" data-route="b" aria-pressed="${S.route==='b'}">입구에 붙은 예고장을 봤어요</button>
-</div>`}
-<button class="btn ${S.route?'red':''}" data-act="start" ${S.route?'':'disabled style="opacity:.45"'}>수사 시작</button>
+<button class="btn red" data-act="start">게임 시작</button>
 </section>`,
 
 7:()=>`
@@ -309,7 +303,7 @@ async function sendRaffle(){
   S.raffle='sending';render();
   const phone=rp.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
   try{
-    await fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({name:rn,phone,nickname:S.name,record:fmt(S.used),route:S.route==='a'?'표적 카드':'예고장'})});
+    await fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({name:rn,phone,nickname:S.name,record:fmt(S.used),route:S.route==='a'?'표적 카드':S.route==='b'?'예고장':'직접 접속'})});
     S.raffle='done';markDone();
   }catch(e){S.raffle='idle';S.rerr='인터넷 연결을 확인하고 다시 눌러 주세요.';}
   render();
@@ -325,11 +319,10 @@ function render(){
 
 app.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.route){S.route=b.dataset.route;render();return;}
-  if(b.dataset.act==='start'&&S.route){startTimer();go(1);return;}
+  if(b.dataset.act==='start'){startTimer();go(1);return;}
   if(b.dataset.hint){S.hint[b.dataset.hint]=(S.hint[b.dataset.hint]||0)+1;render();return;}
   if(b.dataset.go){go(+b.dataset.go);return;}
-  if(b.dataset.act==='reset'){clearInterval(S.timer);Object.assign(S,{step:0,route:S.entry,left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',raffle:'idle',rerr:''});clockEl.textContent='10:00';clockEl.classList.remove('low');render();}
+  if(b.dataset.act==='reset'){clearInterval(S.timer);Object.assign(S,{step:0,route:S.entry||'direct',left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',raffle:'idle',rerr:''});clockEl.textContent='10:00';clockEl.classList.remove('low');render();}
 });
 
 app.addEventListener('submit',e=>{
