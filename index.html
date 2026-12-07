@@ -116,13 +116,14 @@ label{font-size:14px;font-weight:700}
    RAFFLE_INFO: 응모 칸 아래 안내 문구 (발표일 등) */
 const SHEET_URL='';
 const RAFFLE_INFO='당첨자는 시험 기간이 끝난 뒤 문자로 개별 안내해요.';
-const DONE_KEY='inkera-raffle-done';
+const DONE_KEY='inkera-raffle-confirmed-v1';
 
 const app=document.getElementById('app');
 const clockEl=document.getElementById('clock');
 const stepEls=[...document.querySelectorAll('#steps i')];
 const ENTRY={card:'a',notice:'b'}[location.hash.slice(1)]||null;
-const S={step:0,entry:ENTRY,route:ENTRY||'direct',left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',raffle:'idle',rerr:''};
+const S={step:0,entry:ENTRY,route:ENTRY||'direct',left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',rn:'',rp:'',ra:false,requestId:'',raffle:'idle',rerr:''};
+const ACK_ORIGINS=new Set(['https://script.google.com','https://script.googleusercontent.com']);
 const wasDone=()=>{try{return localStorage.getItem(DONE_KEY)==='1'}catch(e){return false}};
 const markDone=()=>{try{localStorage.setItem(DONE_KEY,'1')}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -293,36 +294,75 @@ ${raffleHTML()}
 };
 
 function raffleHTML(){
-  if(S.raffle==='done')return `<p class="msg yes"><b>응모 완료!</b> 당첨되면 남겨 주신 번호로 연락드릴게요.</p>${RAFFLE_INFO?`<p class="note">${esc(RAFFLE_INFO)}</p>`:''}`;
-  if(!SHEET_URL)return `<p class="msg no">응모 접수를 준비하고 있어요. 조금 뒤에 다시 이 화면을 열어 주세요.</p>`;
+  if(S.raffle==='done')return `<p class="msg yes"><b>${S.raffleMessage==='duplicate'?'이미 접수된 요청이에요.':'응모 접수가 완료됐어요.'}</b> 당첨자는 남겨 주신 번호로 안내할게요.</p><p class="note">개인정보는 커피 쿠폰 추첨 및 당첨 안내에만 사용하며, 추첨 종료 후 삭제합니다.</p>`;
   const busy=S.raffle==='sending';
-  return `<p>사건을 해결한 탐정 중 추첨으로 커피 쿠폰을 드려요. 이름과 전화번호만 남겨 주세요.</p>
-<form class="grid2 full" data-q="raffle" novalidate>
+  return `<p>사건을 해결한 탐정 중 추첨으로 커피 쿠폰을 드려요.</p>
+<p class="note">입력한 이름과 전화번호는 커피 쿠폰 추첨 및 당첨 안내에만 사용하며, 추첨 종료 후 삭제합니다.</p>
+${!SHEET_URL?'<p class="msg no">응모 접수 주소가 아직 설정되지 않았어요. 현재 입력 정보는 제출되지 않습니다.</p>':''}
+<form class="grid2 full" data-q="raffle">
 <label for="rn">이름</label>
-<input id="rn" autocomplete="name" maxlength="20" placeholder="홍길동" value="${esc(S.rn||'')}">
+<input id="rn" autocomplete="name" maxlength="20" required placeholder="홍길동" value="${esc(S.rn||'')}">
 <label for="rp">전화번호</label>
-<input id="rp" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-1234-5678" value="${esc(S.rp||'')}">
-<label class="agree"><input id="ra" type="checkbox" ${S.ra?'checked':''}><span>이름과 전화번호를 커피 쿠폰 추첨과 당첨 안내에만 쓰고, 추첨이 끝나면 삭제하는 데 동의해요.</span></label>
+<input id="rp" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" pattern="(?:010-[0-9]{4}-[0-9]{4}|01[16789]-[0-9]{3,4}-[0-9]{4})" required placeholder="010-1234-5678" value="${esc(S.rp||'')}">
+<label class="agree"><input id="ra" type="checkbox" required ${S.ra?'checked':''}><span>개인정보 수집·이용에 동의합니다. 이름과 전화번호를 커피 쿠폰 추첨 및 당첨 안내에만 사용하며, 추첨 종료 후 삭제합니다.</span></label>
 <button class="btn red" ${busy?'disabled':''}>${busy?'접수 중…':'응모하기'}</button>
 </form>
 ${S.rerr?`<p class="msg no">${esc(S.rerr)}</p>`:''}
-${RAFFLE_INFO?`<p class="note">${esc(RAFFLE_INFO)}</p>`:''}`;
+${SHEET_URL&&RAFFLE_INFO?`<p class="note">${esc(RAFFLE_INFO)}</p>`:''}`;
 }
 
 async function sendRaffle(){
-  const rn=document.getElementById('rn').value.trim();
-  const rp=document.getElementById('rp').value.replace(/\D/g,'');
-  const ra=document.getElementById('ra').checked;
-  Object.assign(S,{rn,rp:document.getElementById('rp').value,ra});
-  S.rerr=!rn?'이름을 적어 주세요.':!/^01[016789]\d{7,8}$/.test(rp)?'전화번호를 다시 확인해 주세요. (예: 010-1234-5678)':!ra?'개인정보 이용에 동의해야 응모할 수 있어요.':'';
+  const name=document.getElementById('rn').value.trim();
+  const phoneInput=document.getElementById('rp').value.trim();
+  const phoneDigits=phoneInput.replace(/\D/g,'');
+  const consent=document.getElementById('ra').checked;
+  Object.assign(S,{rn:name,rp:phoneInput,ra:consent});
+  S.rerr=!name?'이름을 적어 주세요.':!/^(?:010\d{8}|01[16789]\d{7,8})$/.test(phoneDigits)?'전화번호를 다시 확인해 주세요. (예: 010-1234-5678)':!consent?'개인정보 수집·이용에 동의해야 응모할 수 있어요.':'';
   if(S.rerr){render();return;}
-  S.raffle='sending';render();
-  const phone=rp.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3');
+  if(!SHEET_URL){S.rerr='응모 접수 주소가 아직 설정되지 않아 전송되지 않았어요.';render();return;}
+  let endpoint;
+  try{endpoint=new URL(SHEET_URL);}
+  catch(e){S.rerr='응모 접수 주소 설정이 올바르지 않아 전송되지 않았어요.';render();return;}
+  if(endpoint.protocol!=='https:'||endpoint.hostname!=='script.google.com'||endpoint.username||endpoint.password||endpoint.search||endpoint.hash||!/^\/macros\/s\/[^/]+\/exec$/.test(endpoint.pathname)){
+    S.rerr='응모 접수 주소 설정이 올바르지 않아 전송되지 않았어요.';render();return;
+  }
+  if(S.raffle==='sending')return;
   try{
-    await fetch(SHEET_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({name:rn,phone,nickname:S.name,record:fmt(S.used),route:S.route==='a'?'표적 카드':S.route==='b'?'예고장':'직접 접속'})});
-    S.raffle='done';markDone();
-  }catch(e){S.raffle='idle';S.rerr='인터넷 연결을 확인하고 다시 눌러 주세요.';}
-  render();
+    if(!S.requestId){
+      if(!window.crypto||!window.crypto.getRandomValues)throw new Error('secure random unavailable');
+      const bytes=new Uint8Array(16);window.crypto.getRandomValues(bytes);
+      S.requestId=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+  }catch(e){S.rerr='안전한 접수 요청을 만들 수 없어 전송하지 못했어요. HTTPS 연결을 확인해 주세요.';render();return;}
+  S.raffle='sending';render();
+  const requestId=S.requestId;
+  const target=document.createElement('iframe');
+  target.name=`raffle-${requestId}`;
+  target.title='응모 접수 응답';
+  target.style.display='none';
+  const form=document.createElement('form');
+  form.method='POST';form.action=endpoint.href;form.target=target.name;form.style.display='none';
+  const fields={name,phone:phoneDigits.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'),consent:'yes',route:S.route==='a'?'표적 카드':S.route==='b'?'예고장':'직접 접속',record:fmt(S.used),requestId};
+  Object.entries(fields).forEach(([key,value])=>{const input=document.createElement('input');input.type='hidden';input.name=key;input.value=value;form.appendChild(input);});
+  let finished=false;
+  const cleanup=()=>{window.removeEventListener('message',onMessage);window.clearTimeout(timeout);form.remove();target.remove();};
+  const finish=(ok,code)=>{
+    if(finished)return;
+    finished=true;cleanup();
+    if(ok){S.raffle='done';S.raffleMessage=code;S.rerr='';markDone();}
+    else{S.raffle='idle';S.rerr=code==='invalid'?'입력한 정보가 올바르지 않아 접수되지 않았어요.':code==='consent'?'개인정보 수집·이용 동의가 확인되지 않아 접수되지 않았어요.':code==='sheet_schema'?'응모 시트의 첫 행 항목이 예상과 달라 저장되지 않았어요. 운영자에게 확인해 주세요.':code==='timeout'?'응답을 받지 못해 접수 여부를 확인할 수 없어요. 다시 시도하면 같은 요청 ID로 중복 저장을 막습니다.':'서버에서 접수를 확인하지 못했어요. 접수 여부가 불확실하면 운영자에게 확인해 주세요.';}
+    render();
+  };
+  const onMessage=event=>{
+    if(event.source!==target.contentWindow||!ACK_ORIGINS.has(event.origin))return;
+    const data=event.data;
+    if(!data||data.type!=='inkera-raffle'||data.requestId!==requestId||typeof data.ok!=='boolean')return;
+    finish(data.ok,data.code);
+  };
+  const timeout=window.setTimeout(()=>finish(false,'timeout'),30000);
+  window.addEventListener('message',onMessage);
+  document.body.append(target,form);
+  form.submit();
 }
 
 function render(){
@@ -338,7 +378,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.act==='start'){startTimer();go(1);return;}
   if(b.dataset.hint){const id=b.dataset.hint,k=S.hint[id]=(S.hint[id]||0)+1;S.fb={t:'hint',m:`힌트를 쓰다니… 조금 슬프지만 알려 줄게요. ${Q[id].hints[k-1]}`};render();return;}
   if(b.dataset.go){go(+b.dataset.go);return;}
-  if(b.dataset.act==='reset'){clearInterval(S.timer);Object.assign(S,{step:0,route:S.entry||'direct',left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',raffle:'idle',rerr:''});clockEl.textContent='10:00';clockEl.classList.remove('low');render();}
+  if(b.dataset.act==='reset'){clearInterval(S.timer);Object.assign(S,{step:0,route:S.entry||'direct',left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',rn:'',rp:'',ra:false,requestId:'',raffle:'idle',rerr:''});clockEl.textContent='10:00';clockEl.classList.remove('low');render();}
 });
 
 app.addEventListener('submit',e=>{
