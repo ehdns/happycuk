@@ -39,3 +39,9 @@ GitHub Pages는 `main` 브랜치의 저장소 루트에서 배포합니다. 응�
 ## 글꼴 라이선스
 
 Galmuri는 Lee Minseo의 글꼴이며 SIL Open Font License 1.1을 따릅니다. `fonts/LICENSE.txt`를 함께 배포하세요.
+
+## 현재 연결 상태
+
+- 응모 시트: Google Sheets `1RnmfwoAlyNkgPuTzst37Z0htvJ2OKikGOW8fXd1K-Fs` (첫 번째 시트에 기록)
+- Apps Script: 독립 프로젝트로 배포, `SHEET_ID`로 위 시트에 기록 (실행: 나 / 액세스: 모든 사용자)
+- 코드를 고치면 Apps Script에서 **배포 → 배포 관리 → 수정 → 새 버전**으로 다시 배포해야 같은 주소가 유지돼요.

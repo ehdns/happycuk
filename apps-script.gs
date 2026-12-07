@@ -1,7 +1,8 @@
 /**
  * 인커라 커피 쿠폰 응모 접수용 Apps Script 웹 앱.
- * 응모 시트에 바인딩해 배포하고, 배포된 /exec URL을 index.html의 SHEET_URL에 설정하세요.
+ * 응모 시트(SHEET_ID)에 기록합니다. 배포된 /exec URL을 index.html의 SHEET_URL에 설정하세요.
  */
+const SHEET_ID = '1RnmfwoAlyNkgPuTzst37Z0htvJ2OKikGOW8fXd1K-Fs';
 const HEADERS = ['접수 ID', '접수 시각', '이름', '전화번호', '개인정보 동의', '유입 경로', '완주 기록'];
 const ROUTES = ['표적 카드', '예고장', '직접 접속'];
 
@@ -25,7 +26,7 @@ function doPost(e) {
   try {
     lock.waitLock(10000);
     locked = true;
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    const sheet = SpreadsheetApp.openById(SHEET_ID).getSheets()[0];
     let lastRow = sheet.getLastRow();
     if (lastRow === 0) {
       sheet.appendRow(HEADERS);
