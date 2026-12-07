@@ -70,7 +70,8 @@ function acknowledge_(requestId, ok, code) {
   const message = JSON.stringify({type: 'inkera-raffle', requestId, ok, code});
   return HtmlService.createHtmlOutput(
     '<!doctype html><html><head><meta charset="utf-8"></head><body><script>' +
-    'window.parent.postMessage(' + message + ', "*");' +
+    // 구글이 웹 앱 출력을 iframe으로 한 번 더 감싸므로 parent가 아니라 top(게임 페이지)으로 보냅니다.
+    'window.top.postMessage(' + message + ', "*");' +
     '</script></body></html>'
   ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

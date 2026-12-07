@@ -123,7 +123,8 @@ const clockEl=document.getElementById('clock');
 const stepEls=[...document.querySelectorAll('#steps i')];
 const ENTRY={card:'a',notice:'b'}[location.hash.slice(1)]||null;
 const S={step:0,entry:ENTRY,route:ENTRY||'direct',left:600,timer:null,hint:{},tries:{},timeup:false,used:0,name:'',rn:'',rp:'',ra:false,requestId:'',raffle:'idle',rerr:''};
-const ACK_ORIGINS=new Set(['https://script.google.com','https://script.googleusercontent.com']);
+/* Apps Script 응답은 구글이 감싼 iframe 안쪽(*.googleusercontent.com)에서 와요. 출처와 무작위 요청 ID로 확인해요. */
+const ACK_ORIGIN=/^https:\/\/(script\.google\.com|[a-z0-9-]+\.googleusercontent\.com)$/;
 const wasDone=()=>{try{return localStorage.getItem(DONE_KEY)==='1'}catch(e){return false}};
 const markDone=()=>{try{localStorage.setItem(DONE_KEY,'1')}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -354,7 +355,7 @@ async function sendRaffle(){
     render();
   };
   const onMessage=event=>{
-    if(event.source!==target.contentWindow||!ACK_ORIGINS.has(event.origin))return;
+    if(!ACK_ORIGIN.test(event.origin))return;
     const data=event.data;
     if(!data||data.type!=='inkera-raffle'||data.requestId!==requestId||typeof data.ok!=='boolean')return;
     finish(data.ok,data.code);
