@@ -256,13 +256,13 @@ ok:`<path d="M33 31q5-6 10 0" class="w"/><circle cx="60" cy="29" r="4" fill="#ff
 hint:`<path d="M32 27q6 4 11 0M57 27q5 4 11 0" class="w"/><path d="M35 33v4M65 33v5" class="w"/><circle cx="35" cy="41" r="2" fill="#fff"/><circle cx="65" cy="43" r="2" fill="#fff"/><path d="M41 47q9-8 18 0" class="w"/>`,
 no:`<path d="M31 26l11 5-10 2zM69 26l-11 5 10 2z" fill="#fff"/><path d="M36 45l4-4 4 4 4-4 4 4 4-4 4 4 4-4" class="w"/><path d="M80 2l-6 8h5l-5 8M92 8l-5 6h4l-4 6" fill="none" stroke="#d22a1f" stroke-width="3" stroke-linejoin="round"/>`
 };
-const NAME={ok:'의자 · 기쁨',hint:'의자 · 슬픔',no:'의자 · 화남'};
+const NAME={ok:'괴도 공석 · 기쁨',hint:'괴도 공석 · 슬픔',no:'괴도 공석 · 화남'};
 const chair=t=>`<svg viewBox="0 0 100 100" role="img" aria-label="${NAME[t]}"><style>.w{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.k{fill:none;stroke:#10131c;stroke-width:3;stroke-linecap:round}</style>
 <g transform="rotate(${t==='no'?3:-4} 50 50)"><rect x="18" y="8" width="64" height="52" rx="10" fill="none" stroke="#10131c" stroke-width="6"/><rect x="25" y="15" width="50" height="38" rx="4" fill="#10131c"/>${FACE[t]}
 <path d="M8 64L92 59M22 64v30M80 60l6 32" stroke="#10131c" stroke-width="6" stroke-linecap="round" fill="none"/></g></svg>`;
 function fbHTML(){
   const f=S.fb;if(!f)return '';
-  return `<div class="talk mood-${f.t}" role="status"><div class="box"><p class="who">인커라 의자</p><p>${f.m}</p></div><div class="face">${chair(f.t)}</div></div>`;
+  return `<div class="talk mood-${f.t}" role="status"><div class="box"><p class="who">괴도 공석</p><p>${f.m}</p></div><div class="face">${chair(f.t)}</div></div>`;
 }
 
 function qView(i){
